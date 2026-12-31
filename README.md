@@ -6,11 +6,13 @@
 </div>
 
 <p align="center">
-  <img src="docs/welcome.png" alt="Welcome screen with the Kuika logo and a button to choose a folder" width="30%">
+  <img src="docs/welcome.png" alt="Welcome screen with the Kuika logo and a button to choose a folder" width="23%">
   &nbsp;
-  <img src="docs/library.png" alt="Library with songs grouped by folder and a mini player at the bottom" width="30%">
+  <img src="docs/library.png" alt="Library with songs and their covers grouped by folder, and a mini player at the bottom" width="23%">
   &nbsp;
-  <img src="docs/lyrics.png" alt="Now playing screen with the line being sung highlighted and its Spanish translation under it" width="30%">
+  <img src="docs/player.png" alt="Player with a big cover and the line being sung under it" width="23%">
+  &nbsp;
+  <img src="docs/lyrics.png" alt="Lyrics on the whole screen, with the line being sung highlighted and its Spanish translation under it" width="23%">
 </p>
 
 ## The name
@@ -22,6 +24,7 @@ The logo is a song scroll, the curl that Mesoamerican codices draw coming out of
 ## What it does
 
 - **Plays a folder.** Pick one in Files, such as a folder in iCloud Drive, and Kuika remembers it. Each subfolder shows up as an album or playlist.
+- **Shows the cover and the line being sung.** Tap the line, or the lyrics button, to read them on the whole screen.
 - **Follows the lyrics.** Words fill in as they are sung, when their timing is known; otherwise the whole line lights up. Tap a line to jump there.
 - **Translates them to Spanish**, under each line. It happens on the phone, and one button shows or hides it.
 - **Finds missing lyrics** in [LRCLIB](https://lrclib.net), a free public library, and keeps them for offline use.
@@ -87,7 +90,9 @@ Expo and React Native, in TypeScript, with two small Swift modules for what only
 | Path | What is there |
 | --- | --- |
 | `App.tsx` | Library and mini player |
-| `src/NowPlaying.tsx`, `src/Backdrop.tsx`, `src/Controls.tsx` | Now playing screen |
+| `src/NowPlaying.tsx`, `src/Backdrop.tsx`, `src/Controls.tsx` | Player, with the cover or the lyrics |
+| `src/Cover.tsx`, `src/useArtwork.ts` | Covers |
+| `src/CurrentLine.tsx`, `src/useActiveLine.ts` | The line being sung |
 | `src/LyricsView.tsx`, `src/LyricsRow.tsx`, `src/useClock.ts` | Synced lyrics, filled word by word |
 | `src/lrc.ts`, `src/lyricsfile.ts` | Readers for LRC and for LRCLIB's own format |
 | `src/useLyrics.ts`, `src/findLyrics.ts` | Where the lyrics come from: the file, the phone or LRCLIB |

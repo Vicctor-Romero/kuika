@@ -1,29 +1,42 @@
 import type { AudioPlaylistStatus } from 'expo-audio';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View, type LayoutRectangle } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, {
+  FadeIn,
+  FadeOut,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import type { Track } from '../modules/music-folder';
 import { Backdrop } from './Backdrop';
 import { Controls } from './Controls';
+import { Cover } from './Cover';
+import { CurrentLine } from './CurrentLine';
 import { LyricsView } from './LyricsView';
 import { playlist } from './player';
-import { colors } from './theme';
+import { colors, fade } from './theme';
 import { useArtwork } from './useArtwork';
 import { useClock } from './useClock';
 import { useLyrics } from './useLyrics';
 import type { Queue } from './useQueue';
 import { useTranslation } from './useTranslation';
 
-/** The controls go away after this long without a touch, to leave the lyrics alone. */
+/** Over the lyrics, the controls go away after this long without a touch. */
 const HIDE_CONTROLS_MS = 4000;
 const SLIDE_MS = 320;
 /** Dragging down this far, or this fast, closes the screen. */
 const CLOSE_DISTANCE = 120;
 const CLOSE_VELOCITY = 800;
+
+const MARGIN = 32;
+const GRABBER_HEIGHT = 27;
+const SMALL_COVER = 72;
 
 type Props = {
   track: Track;
@@ -33,11 +46,13 @@ type Props = {
   onClose: () => void;
 };
 
+/** The player: the cover with the line being sung, or the lyrics on the whole screen. */
 export function NowPlaying({ track, status, queue, onClose }: Props) {
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const artwork = useArtwork(track.uri);
   const clock = useClock(status);
+  const artist = track.artist || track.album || track.fileName;
 
   const { state, retry } = useLyrics(track);
   const lyrics = state.status === 'ready' ? state.lyrics : null;
@@ -50,8 +65,11 @@ export function NowPlaying({ track, status, queue, onClose }: Props) {
   }, [lyrics, settled]);
   const translation = useTranslation(texts);
 
-  // Nothing to read, or nothing moving: the controls stay.
-  const canHide = status.playing && lyrics !== null && lyrics.timed;
+  const [reading, setReading] = useState(false);
+  const toggleLyrics = useCallback(() => setReading((now) => !now), []);
+
+  // Without lyrics that move, the controls stay.
+  const canHide = reading && status.playing && lyrics !== null && lyrics.timed;
   const [touches, setTouches] = useState(0);
   const [idle, setIdle] = useState(false);
   const controls = !idle || !canHide;
@@ -87,7 +105,102 @@ export function NowPlaying({ track, status, queue, onClose }: Props) {
       })
     );
   }, [slide, height, onClose]);
-  const drag = usePanGesture({
+  const dragHeader = useDragToClose(slide, close);
+  const dragCover = useDragToClose(slide, close);
+  const sheet = useAnimatedStyle(() => ({ transform: [{ translateY: slide.get() }] }));
+
+  const [controlsHeight, setControlsHeight] = useState(0);
+  const [stage, setStage] = useState<LayoutRectangle | null>(null);
+  const top = insets.top + GRABBER_HEIGHT;
+
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, styles.sheet, sheet]} onTouchStart={touch} accessibilityViewIsModal>
+      <Backdrop artwork={artwork} />
+
+      <Animated.View
+        style={[StyleSheet.absoluteFill, fade, { opacity: reading ? 0 : 1, paddingTop: top, paddingBottom: controlsHeight }]}
+        pointerEvents={reading ? 'none' : 'auto'}>
+        <GestureDetector gesture={dragCover}>
+          <View style={styles.fill}>
+            {/* The cover is drawn over this space, as it also moves to the header of the lyrics. */}
+            <View style={styles.fill} onLayout={(event) => setStage(event.nativeEvent.layout)} />
+            <View style={styles.bigTitles}>
+              <Text style={styles.bigTitle} numberOfLines={1}>
+                {track.title}
+              </Text>
+              <Text style={styles.bigArtist} numberOfLines={1}>
+                {artist}
+              </Text>
+              <CurrentLine key={track.uri} lyrics={lyrics} clock={clock} onPress={toggleLyrics} />
+            </View>
+          </View>
+        </GestureDetector>
+      </Animated.View>
+
+      {reading ? (
+        <Animated.View
+          entering={FadeIn.duration(300)}
+          exiting={FadeOut.duration(200)}
+          style={[StyleSheet.absoluteFill, { paddingTop: top + SMALL_COVER + 12 }]}>
+          <LyricsView
+            key={track.uri}
+            state={state}
+            translation={translation.lines}
+            clock={clock}
+            onRetry={retry}
+            onSeek={seek}
+            canSeek={canSeek}
+          />
+        </Animated.View>
+      ) : null}
+
+      <GestureDetector gesture={dragHeader}>
+        <View style={[styles.header, { paddingTop: insets.top }]}>
+          <Pressable style={styles.grabberHit} onPress={close} hitSlop={12} accessibilityLabel="Close">
+            <View style={styles.grabber} />
+          </Pressable>
+          {reading ? (
+            <Animated.View entering={FadeIn.duration(300)} exiting={FadeOut.duration(150)}>
+              <Pressable style={styles.smallTitles} onPress={toggleLyrics} accessibilityLabel="Show cover">
+                <Text style={styles.title} numberOfLines={1}>
+                  {track.title}
+                </Text>
+                <Text style={styles.artist} numberOfLines={1}>
+                  {artist}
+                </Text>
+              </Pressable>
+            </Animated.View>
+          ) : null}
+        </View>
+      </GestureDetector>
+
+      {stage ? (
+        <MovingCover
+          artwork={artwork}
+          small={reading}
+          size={Math.min(width - MARGIN * 2, stage.height)}
+          center={{ x: width / 2, y: top + stage.y + stage.height / 2 }}
+          smallCenter={{ x: MARGIN + SMALL_COVER / 2, y: top + SMALL_COVER / 2 }}
+        />
+      ) : null}
+
+      <Controls
+        status={status}
+        duration={status.duration || track.duration}
+        queue={queue}
+        translation={translation}
+        reading={reading}
+        onToggleLyrics={toggleLyrics}
+        visible={controls}
+        bottom={insets.bottom}
+        onHeight={setControlsHeight}
+      />
+    </Animated.View>
+  );
+}
+
+function useDragToClose(slide: SharedValue<number>, close: () => void) {
+  return usePanGesture({
     activeOffsetY: [-10, 10],
     onUpdate: (event) => {
       'worklet';
@@ -102,60 +215,54 @@ export function NowPlaying({ track, status, queue, onClose }: Props) {
       }
     },
   });
-  const sheet = useAnimatedStyle(() => ({ transform: [{ translateY: slide.get() }] }));
+}
+
+type Point = { x: number; y: number };
+type MovingCoverProps = { artwork: string | null; small: boolean; size: number; center: Point; smallCenter: Point };
+
+/** The big cover, which shrinks into the corner when the lyrics open. */
+function MovingCover({ artwork, small, size, center, smallCenter }: MovingCoverProps) {
+  const progress = useSharedValue(small ? 1 : 0);
+  useEffect(() => {
+    progress.set(withTiming(small ? 1 : 0, { duration: SLIDE_MS }));
+  }, [progress, small]);
+
+  const move = useAnimatedStyle(() => {
+    const amount = progress.get();
+    return {
+      transform: [
+        { translateX: (smallCenter.x - center.x) * amount },
+        { translateY: (smallCenter.y - center.y) * amount },
+        { scale: 1 + (SMALL_COVER / size - 1) * amount },
+      ],
+    };
+  });
 
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, styles.sheet, sheet]} onTouchStart={touch} accessibilityViewIsModal>
-      <Backdrop artwork={artwork} />
-
-      <GestureDetector gesture={drag}>
-        <View style={{ paddingTop: insets.top }}>
-          <Pressable style={styles.grabberHit} onPress={close} hitSlop={12} accessibilityLabel="Close">
-            <View style={styles.grabber} />
-          </Pressable>
-          <View style={styles.header}>
-            {artwork ? <Image source={{ uri: artwork }} style={styles.cover} /> : <View style={styles.cover} />}
-            <View style={styles.titles}>
-              <Text style={styles.title} numberOfLines={1}>
-                {track.title}
-              </Text>
-              <Text style={styles.artist} numberOfLines={1}>
-                {track.artist || track.album || track.fileName}
-              </Text>
-            </View>
-          </View>
-        </View>
-      </GestureDetector>
-
-      <LyricsView
-        key={track.uri}
-        state={state}
-        translation={translation.lines}
-        clock={clock}
-        onRetry={retry}
-        onSeek={seek}
-        canSeek={canSeek}
-      />
-
-      <Controls
-        status={status}
-        duration={status.duration || track.duration}
-        queue={queue}
-        translation={translation}
-        visible={controls}
-        bottom={insets.bottom}
-      />
+    <Animated.View
+      style={[styles.moving, { left: center.x - size / 2, top: center.y - size / 2, borderRadius: size * 0.05 }, move]}
+      pointerEvents="none">
+      <Cover artwork={artwork} size={size} radius={size * 0.05} />
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   sheet: { borderTopLeftRadius: 40, borderTopRightRadius: 40, borderCurve: 'continuous', overflow: 'hidden' },
-  grabberHit: { alignItems: 'center', paddingTop: 8, paddingBottom: 14 },
+  header: { position: 'absolute', top: 0, left: 0, right: 0 },
+  grabberHit: { alignItems: 'center', height: GRABBER_HEIGHT, paddingTop: 8 },
   grabber: { width: 56, height: 5, borderRadius: 3, backgroundColor: 'rgba(255, 255, 255, 0.35)' },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 32, paddingBottom: 12 },
-  cover: { width: 72, height: 72, borderRadius: 10, backgroundColor: 'rgba(255, 255, 255, 0.12)' },
-  titles: { flex: 1 },
+  smallTitles: {
+    height: SMALL_COVER,
+    justifyContent: 'center',
+    paddingLeft: MARGIN + SMALL_COVER + 13,
+    paddingRight: MARGIN,
+  },
   title: { color: colors.text, fontSize: 17, fontWeight: '600' },
   artist: { color: colors.text, opacity: 0.6, fontSize: 16, marginTop: 1 },
+  bigTitles: { paddingHorizontal: MARGIN, paddingTop: 20, paddingBottom: 6 },
+  bigTitle: { color: colors.text, fontSize: 23, fontWeight: '700' },
+  bigArtist: { color: colors.text, opacity: 0.6, fontSize: 18, marginTop: 2, marginBottom: 10 },
+  moving: { position: 'absolute', boxShadow: '0 12px 36px rgba(0, 0, 0, 0.45)' },
 });

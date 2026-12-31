@@ -1,19 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useAnimatedReaction, type SharedValue } from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
+import type { SharedValue } from 'react-native-reanimated';
 
-import { activeLine } from './lrc';
 import { LyricsRow } from './LyricsRow';
 import { colors } from './theme';
+import { useActiveLine } from './useActiveLine';
 import type { LyricsState } from './useLyrics';
 
 /** How long the view stops following the song after the user scrolls it by hand. */
 const HOLD_AFTER_DRAG_MS = 4000;
-/** The next line comes up a moment before it is sung. */
-const LEAD_SECONDS = 0.15;
-/** Where the line being sung sits, from the top. */
-const ANCHOR = 0.1;
+const OPENING_MS = 500;
+/** The height of a line that fits in one row, without translation. */
+const LINE = 69;
 
 /** Give the view a `key` per song: its scroll position belongs to one. */
 type Props = {
@@ -29,29 +27,34 @@ type Props = {
 export function LyricsView({ state, translation, clock, onRetry, onSeek, canSeek }: Props) {
   const lyrics = state.status === 'ready' ? state.lyrics : null;
   const times = useMemo(() => (lyrics?.timed ? lyrics.lines.map((line) => line.time) : []), [lyrics]);
-  const [active, setActive] = useState(-1);
+  const active = useActiveLine(times, clock);
   const [browsing, setBrowsing] = useState(false);
   const [height, setHeight] = useState(0);
 
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const places = useRef<number[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  useAnimatedReaction(
-    () => activeLine(times, clock.get() + LEAD_SECONDS),
-    (now, before) => {
-      if (now !== before) scheduleOnRN(setActive, now);
-    }
-  );
+  const [openedAt] = useState(() => Date.now());
 
   const follow = useCallback(() => {
-    const y = active < 0 ? 0 : places.current[active];
-    if (y !== undefined && !browsing) {
-      scroll.current?.scrollTo({ y, animated: true });
+    // Lyrics without times stay where the user leaves them.
+    if (browsing || times.length === 0) {
+      return;
     }
-  }, [active, browsing]);
+    // The line before the one being sung stays in view, above it.
+    const y = active < 1 ? 0 : places.current[active - 1];
+    if (y !== undefined) {
+      // Opened in the middle of a song, it starts there instead of traveling from the top.
+      scroll.current?.scrollTo({ y, animated: Date.now() - openedAt > OPENING_MS });
+    }
+  }, [active, browsing, openedAt, times]);
 
-  useEffect(follow, [follow]);
+  // The lines get this instead of `follow`, which would draw all of them again on every line.
+  const latestFollow = useRef(follow);
+  useEffect(() => {
+    latestFollow.current = follow;
+    follow();
+  }, [follow]);
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const hold = useCallback(() => {
@@ -73,6 +76,8 @@ export function LyricsView({ state, translation, clock, onRetry, onSeek, canSeek
         setBrowsing(false);
         onSeek(times[index]);
       }
+      // A touch stops the lines if they were moving.
+      latestFollow.current();
     },
     [canSeek, onSeek, times]
   );
@@ -103,8 +108,8 @@ export function LyricsView({ state, translation, clock, onRetry, onSeek, canSeek
     <ScrollView
       ref={scroll}
       style={styles.fill}
-      // Room for the first line to start, and the last one to end, where the song is followed.
-      contentContainerStyle={[styles.content, { paddingTop: height * ANCHOR, paddingBottom: height * 0.7 }]}
+      // Room for the first line and the last one to be second from the top too.
+      contentContainerStyle={[styles.content, { paddingTop: LINE, paddingBottom: Math.max(0, height - LINE * 2) }]}
       scrollIndicatorInsets={{ right: 1 }}
       showsVerticalScrollIndicator={false}
       onLayout={(event) => setHeight(event.nativeEvent.layout.height)}

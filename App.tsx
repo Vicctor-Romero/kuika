@@ -1,12 +1,13 @@
 import { useAudioPlaylistStatus } from 'expo-audio';
 import { StatusBar } from 'expo-status-bar';
 import { SymbolView } from 'expo-symbols';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import MusicFolder, { type Track } from './modules/music-folder';
+import { Cover } from './src/Cover';
 import { NowPlaying } from './src/NowPlaying';
 import { formatTime, playlist, togglePlay } from './src/player';
 import { colors } from './src/theme';
@@ -114,30 +115,9 @@ function Library() {
         contentContainerStyle={{ paddingBottom: insets.bottom + 96 }}
         extraData={current?.uri}
         renderSectionHeader={({ section }) => <Text style={styles.sectionTitle}>{section.title}</Text>}
+        windowSize={7}
         renderItem={({ item, section }) => (
-          <Pressable
-            style={styles.row}
-            disabled={!item.downloaded}
-            // The queue is the album or playlist the song is in, without the songs still in iCloud.
-            onPress={() => queue.play(item, section.data.filter((track) => track.downloaded))}>
-            <View style={styles.rowTitles}>
-              <Text
-                style={[styles.rowTitle, !item.downloaded && styles.dim, item.uri === current?.uri && styles.playing]}
-                numberOfLines={1}>
-                {item.title}
-              </Text>
-              {item.artist ? (
-                <Text style={[styles.rowArtist, !item.downloaded && styles.dim]} numberOfLines={1}>
-                  {item.artist}
-                </Text>
-              ) : null}
-            </View>
-            {item.downloaded ? (
-              <Text style={styles.rowTime}>{formatTime(item.duration)}</Text>
-            ) : (
-              <SymbolView name="icloud.and.arrow.down" size={18} tintColor={colors.faint} />
-            )}
-          </Pressable>
+          <TrackRow track={item} songs={section.data} playing={item.uri === current?.uri} onPlay={queue.play} />
         )}
         ListEmptyComponent={
           scanning ? undefined : <Text style={styles.empty}>No songs in this folder yet. Pull down to look again.</Text>
@@ -152,13 +132,53 @@ function Library() {
   );
 }
 
+type TrackRowProps = {
+  track: Track;
+  /** The album or playlist the song is in. */
+  songs: Track[];
+  playing: boolean;
+  onPlay: (track: Track, songs: Track[]) => void;
+};
+
+const TrackRow = memo(function TrackRow({ track, songs, playing, onPlay }: TrackRowProps) {
+  const artwork = useArtwork(track.downloaded ? track.uri : undefined);
+  return (
+    <Pressable
+      style={styles.row}
+      disabled={!track.downloaded}
+      // The songs still in iCloud are left out of the queue.
+      onPress={() => onPlay(track, songs.filter((song) => song.downloaded))}>
+      <View style={!track.downloaded && styles.waiting}>
+        <Cover artwork={artwork} size={48} radius={6} />
+      </View>
+      <View style={styles.rowTitles}>
+        <Text
+          style={[styles.rowTitle, !track.downloaded && styles.dim, playing && styles.playing]}
+          numberOfLines={1}>
+          {track.title}
+        </Text>
+        {track.artist ? (
+          <Text style={[styles.rowArtist, !track.downloaded && styles.dim]} numberOfLines={1}>
+            {track.artist}
+          </Text>
+        ) : null}
+      </View>
+      {track.downloaded ? (
+        <Text style={styles.rowTime}>{formatTime(track.duration)}</Text>
+      ) : (
+        <SymbolView name="icloud.and.arrow.down" size={18} tintColor={colors.faint} />
+      )}
+    </Pressable>
+  );
+});
+
 type MiniPlayerProps = { track: Track; playing: boolean; bottom: number; onOpen: () => void };
 
 function MiniPlayer({ track, playing, bottom, onOpen }: MiniPlayerProps) {
   const artwork = useArtwork(track.uri);
   return (
     <Pressable style={[styles.mini, { bottom: bottom + 8 }]} onPress={onOpen}>
-      {artwork ? <Image source={{ uri: artwork }} style={styles.miniCover} /> : <View style={styles.miniCover} />}
+      <Cover artwork={artwork} size={44} radius={8} />
       <View style={styles.rowTitles}>
         <Text style={styles.miniTitle} numberOfLines={1}>
           {track.title}
@@ -204,7 +224,8 @@ const styles = StyleSheet.create({
     paddingTop: 22,
     paddingBottom: 6,
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 6 },
+  waiting: { opacity: 0.4 },
   rowTitles: { flex: 1 },
   rowTitle: { color: colors.text, fontSize: 16, fontWeight: '600' },
   rowArtist: { color: colors.secondary, fontSize: 13, marginTop: 2 },
@@ -226,6 +247,5 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
-  miniCover: { width: 44, height: 44, borderRadius: 8, backgroundColor: colors.border },
   miniTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
 });

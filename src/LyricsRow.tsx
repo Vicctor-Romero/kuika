@@ -1,5 +1,6 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 import type { LyricLine, Word } from './lrc';
@@ -115,7 +116,7 @@ function progressAt(now: number, start: number, end: number): number {
 
 function opacityAt(distance: number): number {
   if (distance < 0) {
-    return distance === -1 ? 0.4 : 0.25;
+    return distance === -1 ? 0.7 : 0.25;
   }
   return distance === 0 ? 1 : Math.max(0.4, 1 - distance * 0.13);
 }
