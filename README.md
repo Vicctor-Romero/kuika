@@ -50,13 +50,22 @@ npm install
 npx expo run:ios
 ```
 
-To install it on your own iPhone without a cable, use [EAS Build](https://docs.expo.dev/build/introduction/). It needs an Expo account and a paid Apple Developer account. First, in `app.json`, change `bundleIdentifier` to one of yours and remove `owner` and `extra.eas`, which point to my Expo project.
+To install it on your own iPhone without a cable, use [EAS Build](https://docs.expo.dev/build/introduction/). It needs an Expo account and a paid Apple Developer account. First, in `app.json`, change `bundleIdentifier` to one of yours and remove `owner`, `extra.eas` and `updates`, which point to my Expo project.
 
 ```sh
 npx eas-cli init
+npx eas-cli update:configure
 npx eas-cli device:create
 npx eas-cli build --platform ios --profile preview
 ```
+
+Changes that touch only TypeScript or images can then reach the phone without a new build:
+
+```sh
+npx eas-cli update --channel preview --environment preview
+```
+
+Changes to native code need a new build and a higher `version` in `app.json`.
 
 ## How it is built
 
@@ -69,6 +78,7 @@ Expo and React Native, in TypeScript, with a small Swift module for what only iO
 | `src/LyricsView.tsx`, `src/lrc.ts` | Synced lyrics and the LRC parser |
 | `src/player.ts` | Queue and playback, on top of `expo-audio` |
 | `modules/music-folder` | Swift module: folder access, tags, lyrics and covers |
+| `modules/lyrics-translator` | Swift module: on-device translation (iOS 18 or later), not used by the app yet |
 
 ## Next
 
