@@ -21,7 +21,7 @@ export function CurrentLine({ lyrics, clock, onPress }: Props) {
   return (
     <Pressable style={styles.box} onPress={onPress} disabled={!lyrics} accessibilityLabel={text}>
       <Animated.Text
-        key={`${active} ${text}`}
+        key={text}
         entering={FadeIn.duration(250)}
         exiting={FadeOut.duration(150)}
         style={styles.text}
