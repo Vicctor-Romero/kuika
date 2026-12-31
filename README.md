@@ -10,7 +10,7 @@
   &nbsp;
   <img src="docs/library.png" alt="Library with songs grouped by folder and a mini player at the bottom" width="30%">
   &nbsp;
-  <img src="docs/lyrics.png" alt="Now playing screen with the line being sung highlighted" width="30%">
+  <img src="docs/lyrics.png" alt="Now playing screen with the line being sung highlighted and its Spanish translation under it" width="30%">
 </p>
 
 ## The name
@@ -23,8 +23,10 @@ The logo is a song scroll, the curl that Mesoamerican codices draw coming out of
 
 - **Plays a folder.** Pick one in Files, such as a folder in iCloud Drive, and Kuika remembers it. Each subfolder shows up as an album or playlist.
 - **Follows the lyrics.** The line being sung lights up and the screen scrolls with it. Tap a line to jump there.
+- **Translates them to Spanish**, under each line. It happens on the phone, and one button shows or hides it.
+- **Finds missing lyrics** in [LRCLIB](https://lrclib.net), a free public library, and keeps them for offline use.
 - **Keeps playing** in the background, with controls on the lock screen.
-- **Reads what is in the file:** title, artist, album, cover and lyrics. No account, no server, no tracking.
+- **Reads what is in the file:** title, artist, album, cover and lyrics. No account and no tracking.
 
 It looks for M4A, MP3, AAC, FLAC, WAV, AIFF and CAF files.
 
@@ -38,6 +40,10 @@ Kuika reads the lyrics tag of each file. Lyrics in [LRC format](https://en.wikip
 ```
 
 Lyrics without times are shown as plain text.
+
+When a file has no lyrics, Kuika asks LRCLIB for them with the song's title and artist, or with the file name when it has no tags. Nothing else is sent. Synced lyrics are used only if they belong to a recording of the same length.
+
+The translation uses Apple's Translation framework, so it needs iOS 18 or later. The first time a language comes up, iOS asks to download it. To translate to another language, change `TARGET` in `src/useTranslation.ts`.
 
 ## Run it
 
@@ -69,21 +75,23 @@ Changes to native code need a new build and a higher `version` in `app.json`.
 
 ## How it is built
 
-Expo and React Native, in TypeScript, with a small Swift module for what only iOS can do.
+Expo and React Native, in TypeScript, with two small Swift modules for what only iOS can do.
 
 | Path | What is there |
 | --- | --- |
 | `App.tsx` | Library and mini player |
 | `src/NowPlaying.tsx` | Now playing screen |
 | `src/LyricsView.tsx`, `src/lrc.ts` | Synced lyrics and the LRC parser |
+| `src/useLyrics.ts`, `src/findLyrics.ts` | Where the lyrics come from: the file, the phone or LRCLIB |
+| `src/useTranslation.ts` | Translation of the lyrics, done once per song |
+| `src/saved.ts` | What the app keeps on the phone |
 | `src/player.ts` | Queue and playback, on top of `expo-audio` |
 | `modules/music-folder` | Swift module: folder access, tags, lyrics and covers |
-| `modules/lyrics-translator` | Swift module: on-device translation (iOS 18 or later), not used by the app yet |
+| `modules/lyrics-translator` | Swift module: on-device translation (iOS 18 or later) |
 
 ## Next
 
-- [ ] Translated lyrics under each line
-- [ ] Look up lyrics online when the file has none
+- [ ] Read the tags of FLAC files: they play, but show only the file name
 
 Kuika is a personal project in an early version, so expect rough edges.
 

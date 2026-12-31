@@ -40,7 +40,7 @@ export function NowPlaying({ track, status, visible, onClose }: Props) {
           </Pressable>
         </View>
 
-        <LyricsView uri={track.uri} currentTime={status.currentTime} />
+        <LyricsView key={track.uri} track={track} currentTime={status.currentTime} />
 
         <View style={styles.controls}>
           <Pressable
