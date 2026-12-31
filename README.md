@@ -22,9 +22,10 @@ The logo is a song scroll, the curl that Mesoamerican codices draw coming out of
 ## What it does
 
 - **Plays a folder.** Pick one in Files, such as a folder in iCloud Drive, and Kuika remembers it. Each subfolder shows up as an album or playlist.
-- **Follows the lyrics.** The line being sung lights up and the screen scrolls with it. Tap a line to jump there.
+- **Follows the lyrics.** Words fill in as they are sung, when their timing is known; otherwise the whole line lights up. Tap a line to jump there.
 - **Translates them to Spanish**, under each line. It happens on the phone, and one button shows or hides it.
 - **Finds missing lyrics** in [LRCLIB](https://lrclib.net), a free public library, and keeps them for offline use.
+- **Shuffles** the songs of the folder without cutting the one that is playing.
 - **Keeps playing** in the background, with controls on the lock screen.
 - **Reads what is in the file:** title, artist, album, cover and lyrics. No account and no tracking.
 
@@ -41,7 +42,13 @@ Kuika reads the lyrics tag of each file. Lyrics in [LRC format](https://en.wikip
 
 Lyrics without times are shown as plain text.
 
-When a file has no lyrics, Kuika asks LRCLIB for them with the song's title and artist, or with the file name when it has no tags. Nothing else is sent. Synced lyrics are used only if they belong to a recording of the same length.
+The time of each word can also be there, as in enhanced LRC:
+
+```
+[00:04.00]<00:04.00>The <00:04.30>radio <00:04.90>hums
+```
+
+When a file has no lyrics, or does not say when each word is sung, Kuika asks LRCLIB with the song's title and artist, or with the file name when it has no tags. Nothing else is sent. Synced lyrics are used only if they belong to a recording of the same length, and they replace the ones in the file only if the words and times match.
 
 The translation uses Apple's Translation framework, so it needs iOS 18 or later. The first time a language comes up, iOS asks to download it. To translate to another language, change `TARGET` in `src/useTranslation.ts`.
 
@@ -80,12 +87,13 @@ Expo and React Native, in TypeScript, with two small Swift modules for what only
 | Path | What is there |
 | --- | --- |
 | `App.tsx` | Library and mini player |
-| `src/NowPlaying.tsx` | Now playing screen |
-| `src/LyricsView.tsx`, `src/lrc.ts` | Synced lyrics and the LRC parser |
+| `src/NowPlaying.tsx`, `src/Backdrop.tsx`, `src/Controls.tsx` | Now playing screen |
+| `src/LyricsView.tsx`, `src/LyricsRow.tsx`, `src/useClock.ts` | Synced lyrics, filled word by word |
+| `src/lrc.ts`, `src/lyricsfile.ts` | Readers for LRC and for LRCLIB's own format |
 | `src/useLyrics.ts`, `src/findLyrics.ts` | Where the lyrics come from: the file, the phone or LRCLIB |
 | `src/useTranslation.ts` | Translation of the lyrics, done once per song |
 | `src/saved.ts` | What the app keeps on the phone |
-| `src/player.ts` | Queue and playback, on top of `expo-audio` |
+| `src/player.ts`, `src/useQueue.ts` | Playback on top of `expo-audio`, queue and shuffle |
 | `modules/music-folder` | Swift module: folder access, tags, lyrics and covers |
 | `modules/lyrics-translator` | Swift module: on-device translation (iOS 18 or later) |
 

@@ -3,20 +3,24 @@ import { StatusBar } from 'expo-status-bar';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import MusicFolder, { type Track } from './modules/music-folder';
 import { NowPlaying } from './src/NowPlaying';
-import { formatTime, playlist, playQueue, togglePlay } from './src/player';
+import { formatTime, playlist, togglePlay } from './src/player';
 import { colors } from './src/theme';
 import { useArtwork } from './src/useArtwork';
+import { useQueue } from './src/useQueue';
 
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <Library />
-      <StatusBar style="light" />
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={styles.screen}>
+      <SafeAreaProvider>
+        <Library />
+        <StatusBar style="light" />
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -27,9 +31,10 @@ function Library() {
   const [folder, setFolder] = useState<string | null>(() => MusicFolder.restoreFolder());
   const [tracks, setTracks] = useState<Track[]>([]);
   const [scanning, setScanning] = useState(false);
-  const [queue, setQueue] = useState<Track[]>([]);
+  const queue = useQueue();
   const [open, setOpen] = useState(false);
   const status = useAudioPlaylistStatus(playlist);
+  const close = useCallback(() => setOpen(false), []);
 
   const scan = useCallback(async () => {
     setScanning(true);
@@ -67,17 +72,7 @@ function Library() {
   }, [tracks]);
 
   const waiting = useMemo(() => tracks.filter((track) => !track.downloaded).length, [tracks]);
-  const current: Track | undefined = queue[status.currentIndex];
-
-  const play = useCallback((track: Track, section: Section) => {
-    // The queue is the album or playlist the song is in, without the songs still in iCloud.
-    const ready = section.data.filter((item) => item.downloaded);
-    const index = ready.indexOf(track);
-    if (index >= 0) {
-      setQueue(ready);
-      playQueue(ready, index);
-    }
-  }, []);
+  const current: Track | undefined = queue.tracks[status.currentIndex];
 
   if (!folder) {
     return (
@@ -120,7 +115,11 @@ function Library() {
         extraData={current?.uri}
         renderSectionHeader={({ section }) => <Text style={styles.sectionTitle}>{section.title}</Text>}
         renderItem={({ item, section }) => (
-          <Pressable style={styles.row} disabled={!item.downloaded} onPress={() => play(item, section)}>
+          <Pressable
+            style={styles.row}
+            disabled={!item.downloaded}
+            // The queue is the album or playlist the song is in, without the songs still in iCloud.
+            onPress={() => queue.play(item, section.data.filter((track) => track.downloaded))}>
             <View style={styles.rowTitles}>
               <Text
                 style={[styles.rowTitle, !item.downloaded && styles.dim, item.uri === current?.uri && styles.playing]}
@@ -148,7 +147,7 @@ function Library() {
       {current ? (
         <MiniPlayer track={current} playing={status.playing} bottom={insets.bottom} onOpen={() => setOpen(true)} />
       ) : null}
-      {current ? <NowPlaying track={current} status={status} visible={open} onClose={() => setOpen(false)} /> : null}
+      {current && open ? <NowPlaying track={current} status={status} queue={queue} onClose={close} /> : null}
     </View>
   );
 }

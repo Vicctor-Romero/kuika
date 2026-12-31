@@ -7,3 +7,6 @@ export const colors = {
   faint: '#5c5c66',
   accent: '#ff6b5e',
 };
+
+/** Opacity changes of an Animated view fade instead of jumping. */
+export const fade = { transitionProperty: 'opacity', transitionDuration: 350 } as const;

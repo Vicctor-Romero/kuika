@@ -29,6 +29,19 @@ export function playQueue(tracks: Track[], index: number) {
   });
 }
 
+/** Changes the songs after the current one, which keeps playing: the player allows it only there. */
+export function replaceUpcoming(tracks: Track[]) {
+  if (!playlist.playing) {
+    playlist.pause();
+  }
+  for (let index = playlist.trackCount - 1; index > playlist.currentIndex; index--) {
+    playlist.remove(index);
+  }
+  for (const track of tracks) {
+    playlist.add({ uri: track.uri, name: track.title });
+  }
+}
+
 export function togglePlay() {
   if (playlist.playing) {
     playlist.pause();

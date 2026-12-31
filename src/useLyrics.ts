@@ -2,50 +2,63 @@ import { useCallback, useEffect, useState } from 'react';
 
 import MusicFolder, { type Track } from '../modules/music-folder';
 import { findLyrics } from './findLyrics';
-import { parseLyrics, type Lyrics } from './lrc';
+import { detail, parseLyrics, type Lyrics } from './lrc';
 import { readSaved, save } from './saved';
 
 export type LyricsState =
   | { status: 'loading' | 'searching' | 'none' | 'unreachable' }
-  | { status: 'ready'; lyrics: Lyrics; fromWeb: boolean };
+  | {
+      status: 'ready';
+      lyrics: Lyrics;
+      fromWeb: boolean;
+      /** false while a version with the time of each word may still replace this one. */
+      settled: boolean;
+    };
 
-/** Lyrics of a song: the ones in its file, else the ones saved before, else the ones in LRCLIB. */
+const LOADING: LyricsState = { status: 'loading' };
+
+/** Songs LRCLIB had nothing better for, so it is asked once each time the app opens. */
+const asked = new Set<string>();
+
+/**
+ * Lyrics of a song: the ones in its file or the ones saved before. When those do not have the
+ * time of each word, or there are none, LRCLIB may have better ones, which are saved.
+ */
 export function useLyrics(track: Track): { state: LyricsState; retry: () => void } {
-  const [state, setState] = useState<LyricsState>({ status: 'loading' });
-  const [attempt, setAttempt] = useState(0);
   const { uri, title, artist, folder, duration } = track;
+  const [loaded, setLoaded] = useState({ uri, state: LOADING });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let current = true;
-    const show = (next: LyricsState) => {
-      if (current) setState(next);
+    const show = (state: LyricsState) => {
+      if (current) setLoaded({ uri, state });
     };
 
     (async () => {
-      show({ status: 'loading' });
-      const own = read(await MusicFolder.lyrics(uri).catch(() => null));
-      if (own) {
-        return show({ status: 'ready', lyrics: own, fromWeb: false });
-      }
-
+      show(LOADING);
       const key = [artist, title, Math.round(duration)].join('\n');
+      const own = read(await MusicFolder.lyrics(uri).catch(() => null));
       const saved = read(readSaved('lyrics', key));
-      if (saved) {
-        return show({ status: 'ready', lyrics: saved, fromWeb: true });
-      }
+      const fromWeb = saved !== null && (own === null || detail(saved) > detail(own));
+      const known = fromWeb ? saved : own;
 
-      show({ status: 'searching' });
+      if (known && (detail(known) === 3 || asked.has(key))) {
+        return show({ status: 'ready', lyrics: known, fromWeb, settled: true });
+      }
+      show(known ? { status: 'ready', lyrics: known, fromWeb, settled: false } : { status: 'searching' });
+
       try {
-        const raw = await findLyrics({ title, artist, folder, duration });
+        const raw = await findLyrics({ title, artist, folder, duration }, known);
         const found = read(raw);
         if (raw && found) {
           save('lyrics', key, raw);
-          show({ status: 'ready', lyrics: found, fromWeb: true });
-        } else {
-          show({ status: 'none' });
+          return show({ status: 'ready', lyrics: found, fromWeb: true, settled: true });
         }
+        asked.add(key);
+        show(known ? { status: 'ready', lyrics: known, fromWeb, settled: true } : { status: 'none' });
       } catch {
-        show({ status: 'unreachable' });
+        show(known ? { status: 'ready', lyrics: known, fromWeb, settled: true } : { status: 'unreachable' });
       }
     })();
 
@@ -55,7 +68,7 @@ export function useLyrics(track: Track): { state: LyricsState; retry: () => void
   }, [uri, title, artist, folder, duration, attempt]);
 
   const retry = useCallback(() => setAttempt((count) => count + 1), []);
-  return { state, retry };
+  return { state: loaded.uri === uri ? loaded.state : LOADING, retry };
 }
 
 function read(raw: string | null): Lyrics | null {
