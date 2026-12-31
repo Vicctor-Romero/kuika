@@ -110,7 +110,7 @@ export function NowPlaying({ track, status, queue, onClose }: Props) {
   const sheet = useAnimatedStyle(() => ({ transform: [{ translateY: slide.get() }] }));
 
   const [controlsHeight, setControlsHeight] = useState(0);
-  const [stage, setStage] = useState<LayoutRectangle | null>(null);
+  const [coverSpace, setCoverSpace] = useState<LayoutRectangle | null>(null);
   const top = insets.top + GRABBER_HEIGHT;
 
   return (
@@ -122,8 +122,14 @@ export function NowPlaying({ track, status, queue, onClose }: Props) {
         pointerEvents={reading ? 'none' : 'auto'}>
         <GestureDetector gesture={dragCover}>
           <View style={styles.fill}>
-            {/* The cover is drawn over this space, as it also moves to the header of the lyrics. */}
-            <View style={styles.fill} onLayout={(event) => setStage(event.nativeEvent.layout)} />
+            <View style={styles.stage}>
+              {/* The cover is drawn over this space, as it also moves to the header of the lyrics. */}
+              <View
+                style={[styles.coverSpace, { flexBasis: width - MARGIN * 2 }]}
+                onLayout={(event) => setCoverSpace(event.nativeEvent.layout)}
+              />
+              <CurrentLine key={track.uri} lyrics={lyrics} clock={clock} onPress={toggleLyrics} />
+            </View>
             <View style={styles.bigTitles}>
               <Text style={styles.bigTitle} numberOfLines={1}>
                 {track.title}
@@ -131,7 +137,6 @@ export function NowPlaying({ track, status, queue, onClose }: Props) {
               <Text style={styles.bigArtist} numberOfLines={1}>
                 {artist}
               </Text>
-              <CurrentLine key={track.uri} lyrics={lyrics} clock={clock} onPress={toggleLyrics} />
             </View>
           </View>
         </GestureDetector>
@@ -174,12 +179,12 @@ export function NowPlaying({ track, status, queue, onClose }: Props) {
         </View>
       </GestureDetector>
 
-      {stage ? (
+      {coverSpace ? (
         <MovingCover
           artwork={artwork}
           small={reading}
-          size={Math.min(width - MARGIN * 2, stage.height)}
-          center={{ x: width / 2, y: top + stage.y + stage.height / 2 }}
+          size={Math.min(width - MARGIN * 2, coverSpace.height)}
+          center={{ x: width / 2, y: top + coverSpace.y + coverSpace.height / 2 }}
           smallCenter={{ x: MARGIN + SMALL_COVER / 2, y: top + SMALL_COVER / 2 }}
         />
       ) : null}
@@ -261,8 +266,10 @@ const styles = StyleSheet.create({
   },
   title: { color: colors.text, fontSize: 17, fontWeight: '600' },
   artist: { color: colors.text, opacity: 0.6, fontSize: 16, marginTop: 1 },
-  bigTitles: { paddingHorizontal: MARGIN, paddingTop: 20, paddingBottom: 6 },
+  stage: { flex: 1, justifyContent: 'center', gap: 10, paddingHorizontal: MARGIN },
+  coverSpace: { flexShrink: 1 },
+  bigTitles: { paddingHorizontal: MARGIN, paddingTop: 10, paddingBottom: 14 },
   bigTitle: { color: colors.text, fontSize: 23, fontWeight: '700' },
-  bigArtist: { color: colors.text, opacity: 0.6, fontSize: 18, marginTop: 2, marginBottom: 10 },
+  bigArtist: { color: colors.text, opacity: 0.6, fontSize: 18, marginTop: 2 },
   moving: { position: 'absolute', boxShadow: '0 12px 36px rgba(0, 0, 0, 0.45)' },
 });

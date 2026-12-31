@@ -43,5 +43,6 @@ const styles = StyleSheet.create({
     fontSize: 19,
     lineHeight: 24,
     fontWeight: '700',
+    textAlign: 'center',
   },
 });
