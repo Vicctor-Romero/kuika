@@ -10,29 +10,48 @@ export type Queue = {
   /** The songs in the player, in the order they play. */
   tracks: Track[];
   shuffle: boolean;
-  play: (track: Track, folder: Track[]) => void;
+  /** Plays one song, followed by the others of its folder. */
+  play: (track: Track, songs: Track[]) => void;
+  /** Plays all the songs: from the first one, or mixed. */
+  playAll: (songs: Track[], mixed: boolean) => void;
   toggleShuffle: () => void;
 };
 
-/** What plays: the songs of one folder, in order or shuffled. */
+/** What plays: a list of songs, in order or shuffled. */
 export function useQueue(): Queue {
   const [tracks, setTracks] = useState<Track[]>([]);
-  const [folder, setFolder] = useState<Track[]>([]);
+  const [source, setSource] = useState<Track[]>([]);
   const [shuffle, setShuffle] = useState(() => readSaved('settings', SETTING) === 'on');
+
+  const start = useCallback((songs: Track[], order: Track[], index: number) => {
+    setSource(songs);
+    setTracks(order);
+    playQueue(order, index);
+  }, []);
+
+  const changeShuffle = useCallback((on: boolean) => {
+    save('settings', SETTING, on ? 'on' : 'off');
+    setShuffle(on);
+  }, []);
 
   const play = useCallback(
     (track: Track, songs: Track[]) => {
-      const order = shuffle ? [track, ...shuffled(without(songs, track))] : songs;
-      setFolder(songs);
-      setTracks(order);
-      playQueue(order, order.indexOf(track));
+      if (shuffle) start(songs, [track, ...shuffled(without(songs, track))], 0);
+      else start(songs, songs, songs.indexOf(track));
     },
-    [shuffle]
+    [shuffle, start]
+  );
+
+  const playAll = useCallback(
+    (songs: Track[], mixed: boolean) => {
+      changeShuffle(mixed);
+      start(songs, mixed ? shuffled(songs) : songs, 0);
+    },
+    [changeShuffle, start]
   );
 
   const toggleShuffle = useCallback(() => {
-    save('settings', SETTING, shuffle ? 'off' : 'on');
-    setShuffle(!shuffle);
+    changeShuffle(!shuffle);
 
     // The songs up to the current one stay, so it keeps playing and "previous" still works.
     const played = tracks.slice(0, playlist.currentIndex + 1);
@@ -40,12 +59,12 @@ export function useQueue(): Queue {
     if (!current) {
       return;
     }
-    const upcoming = shuffle ? folder.slice(folder.indexOf(current) + 1) : shuffled(without(folder, current));
+    const upcoming = shuffle ? source.slice(source.indexOf(current) + 1) : shuffled(without(source, current));
     replaceUpcoming(upcoming);
     setTracks([...played, ...upcoming]);
-  }, [shuffle, tracks, folder]);
+  }, [shuffle, changeShuffle, tracks, source]);
 
-  return { tracks, shuffle, play, toggleShuffle };
+  return { tracks, shuffle, play, playAll, toggleShuffle };
 }
 
 function without(tracks: Track[], track: Track): Track[] {

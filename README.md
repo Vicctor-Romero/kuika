@@ -8,7 +8,7 @@
 <p align="center">
   <img src="docs/welcome.png" alt="Welcome screen with the Kuika logo and a button to choose a folder" width="23%">
   &nbsp;
-  <img src="docs/library.png" alt="Library with songs and their covers grouped by folder, and a mini player at the bottom" width="23%">
+  <img src="docs/library.png" alt="Library with a search field, buttons to play and shuffle, songs with their covers, and a bar with the song playing" width="23%">
   &nbsp;
   <img src="docs/player.png" alt="Player with a big cover and the line being sung under it" width="23%">
   &nbsp;
@@ -24,12 +24,13 @@ The logo is a song scroll, the curl that Mesoamerican codices draw coming out of
 ## What it does
 
 - **Plays a folder.** Pick one in Files, such as a folder in iCloud Drive, and Kuika remembers it. Each subfolder shows up as an album or playlist.
+- **Finds a song as you type**, by title, artist or album, with or without accents.
+- **Plays everything**, in order or shuffled, with one tap. Shuffle can also change while a song plays, without cutting it.
 - **Shows the cover and the line being sung.** Tap the line, or the lyrics button, to read them on the whole screen.
 - **Goes to any moment.** Slide the time bar, and the song jumps there when you let go.
 - **Follows the lyrics.** Words fill in as they are sung, when their timing is known; otherwise the whole line lights up. Tap a line to jump there.
 - **Translates them to Spanish**, under each line. It happens on the phone, and one button shows or hides it.
 - **Finds missing lyrics** in [LRCLIB](https://lrclib.net), a free public library, and keeps them for offline use.
-- **Shuffles** the songs of the folder without cutting the one that is playing.
 - **Keeps playing** in the background, with controls on the lock screen.
 - **Reads what is in the file:** title, artist, album, cover and lyrics. No account and no tracking.
 
@@ -90,7 +91,8 @@ Expo and React Native, in TypeScript, with two small Swift modules for what only
 
 | Path | What is there |
 | --- | --- |
-| `App.tsx` | Library and mini player |
+| `App.tsx`, `src/LibraryHeader.tsx`, `src/search.ts` | Library, with its search and buttons |
+| `src/MiniPlayer.tsx` | Bar with the song playing |
 | `src/NowPlaying.tsx`, `src/Backdrop.tsx` | Player, with the cover or the lyrics |
 | `src/Controls.tsx`, `src/ProgressBar.tsx` | Buttons and time bar |
 | `src/Cover.tsx`, `src/useArtwork.ts` | Covers |

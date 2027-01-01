@@ -1,7 +1,7 @@
 export const colors = {
   background: '#0b0b0d',
   surface: '#17171b',
-  border: '#26262c',
+  field: '#1f1f24',
   text: '#f4f4f6',
   secondary: '#9a9aa4',
   faint: '#5c5c66',
