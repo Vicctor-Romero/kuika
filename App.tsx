@@ -94,9 +94,8 @@ function Library() {
   // The songs still in iCloud are left out of the queue.
   const ready = useMemo(() => tracks.filter((track) => track.downloaded), [tracks]);
   const waiting = tracks.length - ready.length;
-  const current: Track | undefined = queue.tracks[status.currentIndex];
 
-  const { play } = queue;
+  const { current, play } = queue;
   const playSong = useCallback(
     (track: Track, songs: Track[]) => {
       Keyboard.dismiss();

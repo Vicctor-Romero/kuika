@@ -33,7 +33,7 @@ export function Controls(props: Props) {
       style={[styles.controls, fade, { paddingBottom: bottom + 6, opacity: visible ? 1 : 0 }]}
       onLayout={(event) => onHeight(event.nativeEvent.layout.height)}
       pointerEvents={visible ? 'auto' : 'none'}>
-      <ProgressBar key={status.currentIndex} time={status.currentTime} duration={duration} onSliding={onSliding} />
+      <ProgressBar key={queue.current?.uri} time={status.currentTime} duration={duration} onSliding={onSliding} />
 
       <View style={styles.buttons}>
         <Pressable onPress={previousOrRestart} hitSlop={12} accessibilityLabel="Previous">
