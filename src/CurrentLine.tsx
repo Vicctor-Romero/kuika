@@ -25,6 +25,8 @@ export function CurrentLine({ lyrics, clock, onPress }: Props) {
         entering={FadeIn.duration(250)}
         exiting={FadeOut.duration(150)}
         style={styles.text}
+        // A line that is fading out is already gone for React, and would swallow the touch.
+        pointerEvents="none"
         numberOfLines={2}>
         {text}
       </Animated.Text>

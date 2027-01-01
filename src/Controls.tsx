@@ -33,8 +33,6 @@ export function Controls(props: Props) {
       style={[styles.controls, fade, { paddingBottom: bottom + 6, opacity: visible ? 1 : 0 }]}
       onLayout={(event) => onHeight(event.nativeEvent.layout.height)}
       pointerEvents={visible ? 'auto' : 'none'}>
-      <Animated.View style={[styles.shade, fade, { opacity: reading ? 1 : 0 }]} pointerEvents="none" />
-
       <ProgressBar key={status.currentIndex} time={status.currentTime} duration={duration} onSliding={onSliding} />
 
       <View style={styles.buttons}>
@@ -92,14 +90,6 @@ function Toggle({ icon, on, working, onPress, label }: ToggleProps) {
 
 const styles = StyleSheet.create({
   controls: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 32 },
-  shade: {
-    position: 'absolute',
-    top: -72,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    experimental_backgroundImage: 'linear-gradient(to bottom, rgba(0, 0, 0, 0), black 32%)',
-  },
   buttons: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 56, marginTop: 6, height: 64 },
   toggles: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8, height: 44 },
   toggle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },

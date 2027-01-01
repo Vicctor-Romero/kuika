@@ -37,6 +37,8 @@ const CLOSE_VELOCITY = 800;
 const MARGIN = 32;
 const GRABBER_HEIGHT = 27;
 const SMALL_COVER = 72;
+/** The lyrics fade out over this space, above the controls. */
+const FADE_HEIGHT = 80;
 
 type Props = {
   track: Track;
@@ -147,7 +149,7 @@ export function NowPlaying({ track, status, queue, onClose }: Props) {
         <Animated.View
           entering={FadeIn.duration(300)}
           exiting={FadeOut.duration(200)}
-          style={[StyleSheet.absoluteFill, { paddingTop: top + SMALL_COVER + 12 }]}>
+          style={[StyleSheet.absoluteFill, styles.lyrics, { paddingTop: top + SMALL_COVER + 12 }]}>
           <LyricsView
             key={track.uri}
             state={state}
@@ -157,6 +159,12 @@ export function NowPlaying({ track, status, queue, onClose }: Props) {
             onSeek={seek}
             canSeek={canSeek}
           />
+          <Animated.View
+            style={[styles.eraser, fade, { height: controlsHeight + FADE_HEIGHT, opacity: controls ? 1 : 0 }]}
+            pointerEvents="none">
+            <View style={styles.eraserEdge} />
+            <View style={styles.eraserBody} />
+          </Animated.View>
         </Animated.View>
       ) : null}
 
@@ -257,6 +265,14 @@ function MovingCover({ artwork, small, size, center, smallCenter }: MovingCoverP
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   sheet: { borderTopLeftRadius: 40, borderTopRightRadius: 40, borderCurve: 'continuous', overflow: 'hidden' },
+  // Blended this way black is transparent, so black over the lyrics erases them and the backdrop stays.
+  lyrics: { backgroundColor: 'black', mixBlendMode: 'screen' },
+  eraser: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  eraserEdge: {
+    height: FADE_HEIGHT,
+    experimental_backgroundImage: 'linear-gradient(to bottom, rgba(0, 0, 0, 0), black)',
+  },
+  eraserBody: { flex: 1, backgroundColor: 'black' },
   header: { position: 'absolute', top: 0, left: 0, right: 0 },
   grabberHit: { alignItems: 'center', height: GRABBER_HEIGHT, paddingTop: 8 },
   grabber: { width: 56, height: 5, borderRadius: 3, backgroundColor: 'rgba(255, 255, 255, 0.35)' },
