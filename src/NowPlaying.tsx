@@ -68,8 +68,9 @@ export function NowPlaying({ track, status, queue, onClose }: Props) {
   const [reading, setReading] = useState(false);
   const toggleLyrics = useCallback(() => setReading((now) => !now), []);
 
-  // Without lyrics that move, the controls stay.
-  const canHide = reading && status.playing && lyrics !== null && lyrics.timed;
+  // Without lyrics that move, or with a finger on the progress bar, the controls stay.
+  const [sliding, setSliding] = useState(false);
+  const canHide = reading && status.playing && lyrics !== null && lyrics.timed && !sliding;
   const [touches, setTouches] = useState(0);
   const [idle, setIdle] = useState(false);
   const controls = !idle || !canHide;
@@ -196,6 +197,7 @@ export function NowPlaying({ track, status, queue, onClose }: Props) {
         translation={translation}
         reading={reading}
         onToggleLyrics={toggleLyrics}
+        onSliding={setSliding}
         visible={controls}
         bottom={insets.bottom}
         onHeight={setControlsHeight}

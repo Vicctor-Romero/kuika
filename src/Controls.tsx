@@ -1,10 +1,10 @@
 import type { AudioPlaylistStatus } from 'expo-audio';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
-import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { formatTime, playlist, previousOrRestart, togglePlay } from './player';
+import { playlist, previousOrRestart, togglePlay } from './player';
+import { ProgressBar } from './ProgressBar';
 import { colors, fade } from './theme';
 import type { Queue } from './useQueue';
 import type { Translation } from './useTranslation';
@@ -17,6 +17,8 @@ type Props = {
   /** The lyrics fill the screen, behind the controls. */
   reading: boolean;
   onToggleLyrics: () => void;
+  /** Tells when a finger is on the progress bar. */
+  onSliding: (sliding: boolean) => void;
   visible: boolean;
   bottom: number;
   onHeight: (height: number) => void;
@@ -24,9 +26,7 @@ type Props = {
 
 /** Progress bar and buttons, at the bottom of the player. */
 export function Controls(props: Props) {
-  const { status, duration, queue, translation, reading, onToggleLyrics, visible, bottom, onHeight } = props;
-  const [barWidth, setBarWidth] = useState(0);
-  const progress = duration > 0 ? Math.min(1, status.currentTime / duration) : 0;
+  const { status, duration, queue, translation, reading, onToggleLyrics, onSliding, visible, bottom, onHeight } = props;
 
   return (
     <Animated.View
@@ -35,22 +35,7 @@ export function Controls(props: Props) {
       pointerEvents={visible ? 'auto' : 'none'}>
       <Animated.View style={[styles.shade, fade, { opacity: reading ? 1 : 0 }]} pointerEvents="none" />
 
-      <Pressable
-        style={styles.barHit}
-        onLayout={(event) => setBarWidth(event.nativeEvent.layout.width)}
-        onPress={(event) => {
-          if (barWidth > 0 && duration > 0) {
-            playlist.seekTo((event.nativeEvent.locationX / barWidth) * duration);
-          }
-        }}>
-        <View style={styles.bar}>
-          <View style={[styles.barFill, { width: `${progress * 100}%` }]} />
-        </View>
-      </Pressable>
-      <View style={styles.times}>
-        <Text style={styles.time}>{formatTime(status.currentTime)}</Text>
-        <Text style={styles.time}>{formatTime(duration)}</Text>
-      </View>
+      <ProgressBar key={status.currentIndex} time={status.currentTime} duration={duration} onSliding={onSliding} />
 
       <View style={styles.buttons}>
         <Pressable onPress={previousOrRestart} hitSlop={12} accessibilityLabel="Previous">
@@ -115,11 +100,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     experimental_backgroundImage: 'linear-gradient(to bottom, rgba(0, 0, 0, 0), black 32%)',
   },
-  barHit: { paddingVertical: 12 },
-  bar: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255, 255, 255, 0.25)', overflow: 'hidden' },
-  barFill: { height: 6, backgroundColor: 'rgba(255, 255, 255, 0.85)' },
-  times: { flexDirection: 'row', justifyContent: 'space-between' },
-  time: { color: colors.text, opacity: 0.6, fontSize: 12, fontWeight: '500', fontVariant: ['tabular-nums'] },
   buttons: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 56, marginTop: 6, height: 64 },
   toggles: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8, height: 44 },
   toggle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },

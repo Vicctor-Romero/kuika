@@ -25,6 +25,7 @@ The logo is a song scroll, the curl that Mesoamerican codices draw coming out of
 
 - **Plays a folder.** Pick one in Files, such as a folder in iCloud Drive, and Kuika remembers it. Each subfolder shows up as an album or playlist.
 - **Shows the cover and the line being sung.** Tap the line, or the lyrics button, to read them on the whole screen.
+- **Goes to any moment.** Slide the time bar, and the song jumps there when you let go.
 - **Follows the lyrics.** Words fill in as they are sung, when their timing is known; otherwise the whole line lights up. Tap a line to jump there.
 - **Translates them to Spanish**, under each line. It happens on the phone, and one button shows or hides it.
 - **Finds missing lyrics** in [LRCLIB](https://lrclib.net), a free public library, and keeps them for offline use.
@@ -90,7 +91,8 @@ Expo and React Native, in TypeScript, with two small Swift modules for what only
 | Path | What is there |
 | --- | --- |
 | `App.tsx` | Library and mini player |
-| `src/NowPlaying.tsx`, `src/Backdrop.tsx`, `src/Controls.tsx` | Player, with the cover or the lyrics |
+| `src/NowPlaying.tsx`, `src/Backdrop.tsx` | Player, with the cover or the lyrics |
+| `src/Controls.tsx`, `src/ProgressBar.tsx` | Buttons and time bar |
 | `src/Cover.tsx`, `src/useArtwork.ts` | Covers |
 | `src/CurrentLine.tsx`, `src/useActiveLine.ts` | The line being sung |
 | `src/LyricsView.tsx`, `src/LyricsRow.tsx`, `src/useClock.ts` | Synced lyrics, filled word by word |
